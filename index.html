@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>今夜听什么·唱片推荐排期器</title>
+  <style>
+    :root {
+      --bg: #121316;
+      --panel: #1a1d21;
+      --panel-2: #20242a;
+      --ink: #f1eee7;
+      --muted: #a9a194;
+      --soft: #746f66;
+      --line: #343941;
+      --accent: #d9b56f;
+      --accent-2: #89a7a7;
+      --danger: #d08172;
+      --ok: #8fbf9f;
+      --shadow: 0 16px 45px rgba(0, 0, 0, .22);
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(217, 181, 111, .06), transparent 280px),
+        radial-gradient(circle at 12% 0%, rgba(137, 167, 167, .13), transparent 320px),
+        var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0 48px;
+    }
+
+    header {
+      display: grid;
+      gap: 12px;
+      padding: 26px 0 24px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(30px, 5vw, 54px);
+      line-height: 1.08;
+      letter-spacing: 0;
+      font-weight: 750;
+    }
+
+    .subtitle {
+      max-width: 850px;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+      padding-top: 22px;
+    }
+
+    .panel {
+      background: rgba(26, 29, 33, .92);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .controls {
+      position: sticky;
+      top: 16px;
+      padding: 18px;
+    }
+
+    .results {
+      display: grid;
+      gap: 18px;
+    }
+
+    .section {
+      padding: 18px;
+    }
+
+    .section + .section {
+      border-top: 1px solid var(--line);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .section-head h2 {
+      font-size: 19px;
+      line-height: 1.25;
+    }
+
+    .tiny {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    label.field {
+      display: grid;
+      gap: 7px;
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #111317;
+      color: var(--ink);
+      padding: 10px 11px;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(217, 181, 111, .12);
+    }
+
+    .group {
+      display: grid;
+      gap: 9px;
+      margin: 0 0 17px;
+    }
+
+    .group-title {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: #14171b;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color .15s ease, background .15s ease, color .15s ease;
+    }
+
+    .chip input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .chip span {
+      padding: 5px 11px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .chip:has(input:checked) {
+      border-color: rgba(217, 181, 111, .7);
+      background: rgba(217, 181, 111, .12);
+      color: var(--ink);
+    }
+
+    .checkline {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      margin: 12px 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-2);
+      color: var(--ink);
+      padding: 9px 12px;
+      cursor: pointer;
+      min-height: 40px;
+      transition: transform .12s ease, border-color .12s ease, background .12s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .btn.primary {
+      background: linear-gradient(180deg, #d9b56f, #b88f49);
+      color: #15110a;
+      border-color: #d9b56f;
+      font-weight: 700;
+      width: 100%;
+    }
+
+    .btn.small {
+      min-height: 34px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .btn.ghost {
+      background: transparent;
+    }
+
+    .status {
+      min-height: 22px;
+      margin-top: 10px;
+      color: var(--ok);
+      font-size: 13px;
+    }
+
+    .empty {
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      background: rgba(255, 255, 255, .02);
+    }
+
+    .record-list,
+    .schedule-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .record-card,
+    .day-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #15181c;
+      padding: 14px;
+    }
+
+    .record-top,
+    .day-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .record-title,
+    .day-title {
+      font-weight: 750;
+      font-size: 17px;
+      line-height: 1.35;
+    }
+
+    .record-meta {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 3px;
+    }
+
+    .score {
+      flex: 0 0 auto;
+      color: #15110a;
+      background: var(--accent);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .weak {
+      background: rgba(137, 167, 167, .18);
+      color: #dce8e8;
+      border: 1px solid rgba(137, 167, 167, .45);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 9px 0;
+    }
+
+    .tag {
+      border: 1px solid rgba(255, 255, 255, .09);
+      border-radius: 999px;
+      padding: 2px 8px;
+      color: var(--muted);
+      font-size: 12px;
+      background: rgba(255, 255, 255, .03);
+    }
+
+    .grid-info {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+      margin: 10px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .grid-info b {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .reason {
+      color: #d7d0c4;
+      margin: 8px 0;
+    }
+
+    .short-line {
+      color: var(--accent);
+      font-size: 15px;
+    }
+
+    .copy-box {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .copy-box textarea {
+      min-height: 220px;
+      resize: vertical;
+      color: #eee7d8;
+    }
+
+    .footer-note {
+      display: grid;
+      gap: 8px;
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 920px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .shell {
+        width: min(100% - 20px, 1180px);
+        padding-top: 20px;
+      }
+
+      .grid-info {
+        grid-template-columns: 1fr;
+      }
+
+      .section-head,
+      .record-top,
+      .day-top {
+        display: grid;
+      }
+
+      .actions .btn {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <h1>今夜听什么·唱片推荐排期器</h1>
+      <p class="subtitle">根据季节、天气、节日与情绪，为“昨夜听什么”生成一周唱片推荐池与小红书文案初稿。</p>
+    </header>
+
+    <main>
+      <aside class="panel controls" aria-label="输入条件">
+        <label class="field">
+          城市/地点
+          <input id="city" type="text" value="上海" autocomplete="off">
+        </label>
+
+        <label class="field">
+          当前季节
+          <select id="season">
+            <option>春末</option>
+            <option>梅雨</option>
+            <option>盛夏</option>
+            <option>夏末</option>
+          </select>
+        </label>
+
+        <div class="group" id="weatherGroup">
+          <div class="group-title">本周天气</div>
+          <div class="chips"></div>
+        </div>
+
+        <div class="group" id="festivalGroup">
+          <div class="group-title">本周节日/时令</div>
+          <div class="chips"></div>
+          <input id="customFestival" type="text" placeholder="自定义节日或时令，用逗号分隔">
+        </div>
+
+        <div class="group" id="moodGroup">
+          <div class="group-title">本周情绪关键词</div>
+          <div class="chips"></div>
+          <input id="customMood" type="text" placeholder="自定义关键词，用逗号分隔">
+        </div>
+
+        <div class="group" id="preferenceGroup">
+          <div class="group-title">音乐偏好</div>
+          <div class="chips"></div>
+        </div>
+
+        <label class="field">
+          本周排期策略
+          <select id="strategy">
+            <option>每天情绪递进</option>
+            <option>从轻到重</option>
+            <option>从暗到亮</option>
+            <option>从古典到暗潮</option>
+            <option>从宗教音乐到世俗音乐</option>
+            <option>适合小红书传播优先</option>
+            <option>个人审美优先</option>
+          </select>
+        </label>
+
+        <label class="checkline">
+          <input id="avoidUsed" type="checkbox" checked>
+          避免推荐已使用唱片
+        </label>
+
+        <button class="btn primary" id="generateBtn" type="button">生成本周唱片池</button>
+        <div class="status" id="status" role="status"></div>
+      </aside>
+
+      <section class="results">
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <h2>本周唱片池</h2>
+              <p class="tiny" id="poolSummary">尚未生成</p>
+            </div>
+            <div class="actions">
+              <button class="btn small ghost" id="copyPoolBtn" type="button">复制本周唱片池</button>
+            </div>
+          </div>
+          <div id="pool" class="record-list">
+            <div class="empty">选择本周条件后，点击左侧按钮生成至少 15 张候选唱片。</div>
+          </div>
+        </section>
+
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <h2>七天推荐排期</h2>
+              <p class="tiny" id="scheduleSummary">尚未生成</p>
+            </div>
+            <div class="actions">
+              <button class="btn small ghost" id="copyScheduleBtn" type="button">复制七天排期</button>
+              <button class="btn small ghost" id="exportMarkdownBtn" type="button">导出 Markdown</button>
+              <button class="btn small ghost" id="exportCsvBtn" type="button">导出 CSV 文本</button>
+            </div>
+          </div>
+          <div id="schedule" class="schedule-list">
+            <div class="empty">生成唱片池后，这里会自动排出周一到周日。</div>
+          </div>
+        </section>
+
+        <section class="panel section">
+          <div class="section-head">
+            <div>
+              <h2>汇总复制</h2>
+              <p class="tiny">适合直接贴到备忘录或选题表。</p>
+            </div>
+            <div class="actions">
+              <button class="btn small ghost" id="copyAllBtn" type="button">复制全部结果</button>
+            </div>
+          </div>
+          <div class="empty">单张文案会显示在对应唱片卡片下方，并可单独复制。</div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer-note">
+      <p>本工具基于内置唱片池和规则生成推荐，仅作为‘今夜听什么’的选题辅助。最终推荐请以个人听感和实际唱片资料核对为准。</p>
+      <p>本工具在浏览器本地运行，不会上传或保存到服务器。</p>
+    </footer>
+  </div>
+
+  <script src="records.js"></script>
+  <script>
+    /*
+      今夜听什么·唱片推荐排期器
+      说明：
+      1. 本页面直接读取 records.js 中的全局变量 RECORDS。
+      2. 所有筛选、排期、文案生成都在浏览器本地完成。
+      3. 以后想调整推荐口味，优先修改 WEIGHTS、PREFERENCE_MAP、文案模板函数。
+    */
+
+    const STORAGE_KEY = "jinye-record-planner-v1";
+
+    const OPTIONS = {
+      weather: ["晴", "阴", "小雨", "梅雨", "暴雨", "台风", "闷热", "降温", "大风", "雾"],
+      festivals: ["端午", "父亲节", "七夕", "暑假", "入伏", "大暑", "立秋", "处暑", "清明", "受难周", "复活节", "圣诞", "平安夜"],
+      moods: ["冷", "暗", "温柔", "宗教感", "城市夜色", "晚期风格", "疲惫", "透明", "旧唱片感", "孤独", "祷告", "安静", "压抑", "想振作", "想逃离", "怀旧", "神秘", "明亮", "悲悯", "克制"],
+      preferences: ["古典为主", "钢琴独奏", "室内乐", "交响乐", "宗教音乐", "声乐", "歌剧", "现代音乐", "巴洛克", "浪漫主义", "20世纪音乐", "暗潮", "新古典", "氛围", "电影配乐", "亲子", "入门"]
+    };
+
+    // 偏好不一定与 records.js 的 category 完全同名，这里做一点宽松映射。
+    const PREFERENCE_MAP = {
+      "古典为主": ["钢琴独奏", "室内乐", "管弦乐", "交响乐", "宗教音乐", "合唱", "歌剧", "声乐", "巴洛克", "浪漫主义", "法国音乐", "20世纪音乐"],
+      "交响乐": ["交响乐", "管弦乐"],
+      "声乐": ["声乐", "合唱", "歌曲"],
+      "现代音乐": ["现代音乐", "20世纪音乐", "极简主义"],
+      "浪漫主义": ["浪漫主义", "德奥音乐", "钢琴独奏"],
+      "20世纪音乐": ["20世纪音乐", "现代音乐", "印象主义", "美国音乐"],
+      "暗潮": ["暗潮", "后朋克", "哥特"],
+      "新古典": ["新古典", "氛围"],
+      "氛围": ["氛围", "极简主义", "电影配乐"],
+      "亲子": ["亲子", "入门", "儿童"],
+      "入门": ["入门", "亲子"]
+    };
+
+    const WEIGHTS = {
+      seasonBlock: 11,
+      seasons: 8,
+      weather: 7,
+      festival: 9,
+      mood: 6,
+      preference: 5,
+      xiaohongshu: 2,
+      zuoye: 2,
+      usedPenalty: -18
+    };
+
+    const DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    const HEAVY_MOODS = ["冷", "暗", "宗教感", "晚期风格", "疲惫", "孤独", "祷告", "压抑", "悲悯", "神秘"];
+    const LIGHT_MOODS = ["温柔", "透明", "安静", "想振作", "明亮", "克制", "怀旧"];
+    const DARK_MOODS = ["冷", "暗", "宗教感", "城市夜色", "晚期风格", "疲惫", "旧唱片感", "孤独", "祷告", "压抑", "神秘", "悲悯"];
+    const BRIGHT_MOODS = ["温柔", "透明", "安静", "想振作", "明亮", "克制"];
+
+    const state = {
+      pool: [],
+      schedule: [],
+      drafts: {}
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+
+    function createChips(groupId, name, items) {
+      const wrap = document.querySelector(`#${groupId} .chips`);
+      wrap.innerHTML = items.map((item) => `
+        <label class="chip">
+          <input type="checkbox" name="${name}" value="${escapeAttr(item)}">
+          <span>${escapeHtml(item)}</span>
+        </label>
+      `).join("");
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replace(/`/g, "&#096;");
+    }
+
+    function asArray(value) {
+      return Array.isArray(value) ? value : value ? [value] : [];
+    }
+
+    function includesAny(source, selected) {
+      const list = asArray(source);
+      return selected.filter((item) => list.includes(item));
+    }
+
+    function splitCustom(value) {
+      return String(value || "")
+        .split(/[,，、\s]+/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+
+    function getChecked(name) {
+      return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => input.value);
+    }
+
+    function getInputs() {
+      return {
+        city: $("#city").value.trim() || "上海",
+        season: $("#season").value,
+        weather: getChecked("weather"),
+        festivals: [...getChecked("festivals"), ...splitCustom($("#customFestival").value)],
+        moods: [...getChecked("moods"), ...splitCustom($("#customMood").value)],
+        preferences: getChecked("preferences"),
+        strategy: $("#strategy").value,
+        avoidUsed: $("#avoidUsed").checked
+      };
+    }
+
+    function saveState() {
+      const payload = {
+        inputs: getInputs(),
+        pool: state.pool,
+        schedule: state.schedule,
+        drafts: state.drafts
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (!saved) return;
+        applyInputs(saved.inputs || {});
+        state.pool = saved.pool || [];
+        state.schedule = saved.schedule || [];
+        state.drafts = saved.drafts || {};
+        renderAll();
+      } catch (error) {
+        console.warn("读取 localStorage 失败：", error);
+      }
+    }
+
+    function applyInputs(inputs) {
+      $("#city").value = inputs.city || "上海";
+      $("#season").value = inputs.season || "春末";
+      $("#strategy").value = inputs.strategy || "每天情绪递进";
+      $("#avoidUsed").checked = inputs.avoidUsed !== false;
+      setChecked("weather", inputs.weather || []);
+      setChecked("festivals", OPTIONS.festivals.filter((item) => (inputs.festivals || []).includes(item)));
+      setChecked("moods", OPTIONS.moods.filter((item) => (inputs.moods || []).includes(item)));
+      setChecked("preferences", inputs.preferences || []);
+      $("#customFestival").value = (inputs.festivals || []).filter((item) => !OPTIONS.festivals.includes(item)).join("，");
+      $("#customMood").value = (inputs.moods || []).filter((item) => !OPTIONS.moods.includes(item)).join("，");
+    }
+
+    function setChecked(name, values) {
+      document.querySelectorAll(`input[name="${name}"]`).forEach((input) => {
+        input.checked = values.includes(input.value);
+      });
+    }
+
+    function scoreRecord(record, inputs) {
+      let score = 0;
+      const reasons = [];
+      const seasonBlockHits = includesAny(record.seasonBlock, [inputs.season]);
+      const seasonHits = includesAny(record.seasons, [inputs.season]);
+      const weatherHits = includesAny(record.weather, inputs.weather);
+      const festivalHits = includesAny(record.festivals, inputs.festivals);
+      const moodHits = includesAny(record.moods, inputs.moods);
+      const preferenceHits = matchPreferences(record.category, inputs.preferences);
+
+      if (seasonBlockHits.length) {
+        score += WEIGHTS.seasonBlock;
+        reasons.push(`季节段匹配：${seasonBlockHits.join("、")}`);
+      } else if (seasonHits.length) {
+        score += WEIGHTS.seasons;
+        reasons.push(`季节匹配：${seasonHits.join("、")}`);
+      }
+      if (weatherHits.length) {
+        score += weatherHits.length * WEIGHTS.weather;
+        reasons.push(`天气匹配：${weatherHits.join("、")}`);
+      }
+      if (festivalHits.length) {
+        score += festivalHits.length * WEIGHTS.festival;
+        reasons.push(`时令匹配：${festivalHits.join("、")}`);
+      }
+      if (moodHits.length) {
+        score += moodHits.length * WEIGHTS.mood;
+        reasons.push(`情绪匹配：${moodHits.join("、")}`);
+      }
+      if (preferenceHits.length) {
+        score += preferenceHits.length * WEIGHTS.preference;
+        reasons.push(`偏好匹配：${preferenceHits.join("、")}`);
+      }
+
+      score += Number(record.xiaohongshuPotential || 0) * WEIGHTS.xiaohongshu;
+      score += Number(record.zuoyeFit || 0) * WEIGHTS.zuoye;
+
+      if (record.used) {
+        score += WEIGHTS.usedPenalty;
+        reasons.push("已推荐，排序降低");
+      }
+
+      const directHitCount = seasonBlockHits.length + seasonHits.length + weatherHits.length + festivalHits.length + moodHits.length + preferenceHits.length;
+      return {
+        ...record,
+        matchScore: score,
+        matchReasons: reasons,
+        weakMatch: directHitCount === 0 || score < 24
+      };
+    }
+
+    function matchPreferences(categories, preferences) {
+      const cats = asArray(categories);
+      const hits = [];
+      preferences.forEach((pref) => {
+        const mapped = PREFERENCE_MAP[pref] || [pref];
+        if (mapped.some((item) => cats.includes(item))) hits.push(pref);
+      });
+      return hits;
+    }
+
+    function generatePool() {
+      if (!Array.isArray(window.RECORDS) || !window.RECORDS.length) {
+        setStatus("没有读取到 RECORDS，请确认 records.js 与 index.html 在同一目录。", true);
+        return;
+      }
+
+      const inputs = getInputs();
+      const scored = RECORDS
+        .map((record) => scoreRecord(record, inputs))
+        .filter((record) => !(inputs.avoidUsed && record.used))
+        .sort((a, b) => b.matchScore - a.matchScore || Number(b.xiaohongshuPotential || 0) - Number(a.xiaohongshuPotential || 0));
+
+      state.pool = scored.slice(0, Math.max(15, Math.min(scored.length, 24)));
+      state.schedule = buildSchedule(state.pool, inputs);
+      saveState();
+      renderAll();
+      setStatus(`已生成 ${state.pool.length} 张候选唱片和 ${state.schedule.length} 天排期。`);
+    }
+
+    function buildSchedule(pool, inputs) {
+      const ordered = sortForStrategy([...pool], inputs.strategy);
+      const selected = [];
+      const candidates = [...ordered];
+
+      while (selected.length < 7 && candidates.length) {
+        const prev = selected[selected.length - 1];
+        let bestIndex = 0;
+        let bestValue = -Infinity;
+
+        candidates.forEach((record, index) => {
+          let value = record.matchScore;
+          if (prev && sameComposer(prev, record)) value -= 16;
+          if (prev && samePrimaryCategory(prev, record)) value -= 10;
+          if (selected.filter((item) => moodWeight(item) >= 2).length >= 4 && moodWeight(record) >= 2) value -= 9;
+          value -= selected.filter((item) => item.composer === record.composer).length * 7;
+          value -= selected.filter((item) => samePrimaryCategory(item, record)).length * 3;
+          value += strategyPositionBonus(record, selected.length, inputs.strategy);
+          if (value > bestValue) {
+            bestValue = value;
+            bestIndex = index;
+          }
+        });
+
+        selected.push(candidates.splice(bestIndex, 1)[0]);
+      }
+
+      return selected.map((record, index) => ({
+        day: DAYS[index],
+        record,
+        titleDirection: makeTitleDirection(record, index, inputs),
+        imageMood: makeImageMood(record, index, inputs),
+        dailyReason: makeDailyReason(record, index, inputs)
+      }));
+    }
+
+    function sortForStrategy(records, strategy) {
+      const comparers = {
+        "从轻到重": (a, b) => moodWeight(a) - moodWeight(b) || b.matchScore - a.matchScore,
+        "从暗到亮": (a, b) => darkness(a) - darkness(b) || b.matchScore - a.matchScore,
+        "从古典到暗潮": (a, b) => classicalRank(a) - classicalRank(b) || b.matchScore - a.matchScore,
+        "从宗教音乐到世俗音乐": (a, b) => religiousRank(a) - religiousRank(b) || b.matchScore - a.matchScore,
+        "适合小红书传播优先": (a, b) => Number(b.xiaohongshuPotential || 0) - Number(a.xiaohongshuPotential || 0) || b.matchScore - a.matchScore,
+        "个人审美优先": (a, b) => Number(b.zuoyeFit || 0) - Number(a.zuoyeFit || 0) || b.matchScore - a.matchScore
+      };
+      return records.sort(comparers[strategy] || ((a, b) => moodCurveRank(a) - moodCurveRank(b) || b.matchScore - a.matchScore));
+    }
+
+    function strategyPositionBonus(record, dayIndex, strategy) {
+      if (strategy === "每天情绪递进") return -Math.abs(moodCurveRank(record) - dayIndex) * 2;
+      if (strategy === "从轻到重") return -Math.abs(moodWeight(record) - dayIndex / 2);
+      if (strategy === "从暗到亮") return -Math.abs(darkness(record) - dayIndex / 2);
+      return 0;
+    }
+
+    function moodCurveRank(record) {
+      const curve = [1, 1.5, 2, 2.7, 1.8, 2.2, 1.2];
+      return curve.indexOf(closest(curve, moodWeight(record)));
+    }
+
+    function closest(list, value) {
+      return list.reduce((best, item) => Math.abs(item - value) < Math.abs(best - value) ? item : best, list[0]);
+    }
+
+    function moodWeight(record) {
+      const moods = asArray(record.moods);
+      return moods.reduce((sum, mood) => sum + (HEAVY_MOODS.includes(mood) ? 1 : 0) - (LIGHT_MOODS.includes(mood) ? .35 : 0), 1);
+    }
+
+    function darkness(record) {
+      const moods = asArray(record.moods);
+      return moods.reduce((sum, mood) => sum + (DARK_MOODS.includes(mood) ? 1 : 0) - (BRIGHT_MOODS.includes(mood) ? .7 : 0), 1);
+    }
+
+    function classicalRank(record) {
+      const cats = asArray(record.category);
+      if (cats.some((cat) => ["钢琴独奏", "室内乐", "管弦乐", "交响乐", "宗教音乐", "合唱", "歌剧", "声乐", "巴洛克"].includes(cat))) return 0;
+      if (cats.some((cat) => ["现代音乐", "20世纪音乐", "电影配乐", "氛围", "新古典"].includes(cat))) return 1;
+      return 2;
+    }
+
+    function religiousRank(record) {
+      const text = [...asArray(record.category), ...asArray(record.moods), record.workZh, record.work].join(" ");
+      return /宗教|合唱|安魂|祷告|受难|Requiem|Mass|Passion/i.test(text) ? 0 : 1;
+    }
+
+    function sameComposer(a, b) {
+      return a && b && a.composer && b.composer && a.composer === b.composer;
+    }
+
+    function samePrimaryCategory(a, b) {
+      return primaryCategory(a) && primaryCategory(a) === primaryCategory(b);
+    }
+
+    function primaryCategory(record) {
+      return asArray(record.category)[0] || "";
+    }
+
+    function renderAll() {
+      renderPool();
+      renderSchedule();
+    }
+
+    function renderPool() {
+      $("#poolSummary").textContent = state.pool.length ? `${state.pool.length} 张候选，按匹配分数排序。弱匹配会单独标注。` : "尚未生成";
+      if (!state.pool.length) {
+        $("#pool").innerHTML = '<div class="empty">选择本周条件后，点击左侧按钮生成至少 15 张候选唱片。</div>';
+        return;
+      }
+
+      $("#pool").innerHTML = state.pool.map((record, index) => `
+        <article class="record-card" id="record-${escapeAttr(record.id)}">
+          <div class="record-top">
+            <div>
+              <div class="record-title">${index + 1}. ${recordName(record)}</div>
+              <div class="record-meta">${escapeHtml(versionLine(record))}</div>
+            </div>
+            <div class="actions">
+              ${record.weakMatch ? '<span class="weak">弱匹配</span>' : ""}
+              <span class="score">${Math.round(record.matchScore)} 分</span>
+            </div>
+          </div>
+          <div class="tag-row">
+            ${tagHtml(record.category)}
+            ${tagHtml(record.moods)}
+            ${tagHtml(record.seasons)}
+            ${tagHtml(record.weather)}
+          </div>
+          <div class="grid-info">
+            <div><b>类型标签：</b>${joinOrDash(record.category)}</div>
+            <div><b>情绪标签：</b>${joinOrDash(record.moods)}</div>
+            <div><b>季节标签：</b>${joinOrDash(record.seasons)}</div>
+            <div><b>天气标签：</b>${joinOrDash(record.weather)}</div>
+            <div><b>小红书传播潜力：</b>${stars(record.xiaohongshuPotential)}</div>
+            <div><b>昨夜听什么适配度：</b>${stars(record.zuoyeFit)}</div>
+            <div><b>是否已推荐：</b>${record.used ? "是" : "否"}</div>
+            <div><b>推荐日期：</b>${record.usedDate || "未记录"}</div>
+          </div>
+          <p class="reason"><b>推荐理由：</b>${escapeHtml(record.reason || "适合作为本周主题的候选唱片。")}</p>
+          <p class="short-line">${escapeHtml(record.shortLine || "把今晚留给一张唱片。")}</p>
+          <p class="tiny">匹配依据：${escapeHtml(record.matchReasons && record.matchReasons.length ? record.matchReasons.join("；") : "基础适配分与传播潜力")}</p>
+          <div class="actions" style="margin-top: 12px;">
+            <button class="btn small" type="button" data-draft-id="${escapeAttr(record.id)}">生成推荐文案</button>
+          </div>
+          <div class="copy-box" id="draft-${escapeAttr(record.id)}" ${state.drafts[record.id] ? "" : "hidden"}>
+            <textarea readonly>${escapeHtml(state.drafts[record.id] || "")}</textarea>
+            <div class="actions">
+              <button class="btn small ghost" type="button" data-copy-draft="${escapeAttr(record.id)}">复制单张文案</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderSchedule() {
+      $("#scheduleSummary").textContent = state.schedule.length ? `${state.schedule.length} 天，已尽量错开作曲家、类型与情绪重量。` : "尚未生成";
+      if (!state.schedule.length) {
+        $("#schedule").innerHTML = '<div class="empty">生成唱片池后，这里会自动排出周一到周日。</div>';
+        return;
+      }
+
+      $("#schedule").innerHTML = state.schedule.map((item) => `
+        <article class="day-card">
+          <div class="day-top">
+            <div>
+              <div class="day-title">${escapeHtml(item.day)}｜${recordName(item.record)}</div>
+              <div class="record-meta">${escapeHtml(versionLine(item.record))}</div>
+            </div>
+            <span class="score">${Math.round(item.record.matchScore)} 分</span>
+          </div>
+          <p class="reason"><b>推荐理由：</b>${escapeHtml(item.dailyReason)}</p>
+          <div class="grid-info">
+            <div><b>标题方向：</b>${escapeHtml(item.titleDirection)}</div>
+            <div><b>图片气质：</b>${escapeHtml(item.imageMood)}</div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function recordName(record) {
+      const composer = record.composerZh || record.composer || "未知作曲家/艺术家";
+      const work = record.workZh || record.album || record.work || "未命名作品";
+      return `${escapeHtml(composer)}《${escapeHtml(work)}》`;
+    }
+
+    function versionLine(record) {
+      const album = record.album ? `${record.album}` : "";
+      const performer = record.performerZh || record.performer || "";
+      const version = record.labelOrVersion || "";
+      return [album, performer, version].filter(Boolean).join(" / ");
+    }
+
+    function tagHtml(values) {
+      return asArray(values).map((value) => `<span class="tag">${escapeHtml(value)}</span>`).join("");
+    }
+
+    function joinOrDash(values) {
+      return asArray(values).length ? escapeHtml(asArray(values).join("、")) : "无";
+    }
+
+    function stars(value) {
+      const count = Math.max(0, Math.min(5, Number(value || 0)));
+      return "★".repeat(count) + "☆".repeat(5 - count);
+    }
+
+    function makeDailyReason(record, index, inputs) {
+      const dayTone = ["把一周从低声处打开", "适合把情绪往里收一点", "让中段有一点潮湿的转折", "留给夜色更深的部分", "适合周五从疲惫里松开", "周末可以听得更完整", "把一周轻轻合上"][index];
+      return `${dayTone}。${record.reason || "这张唱片与本周条件有基础适配。"}`
+    }
+
+    function makeTitleDirection(record, index, inputs) {
+      const city = inputs.city || "上海";
+      const cues = [
+        `${city}夜里，适合从这张唱片开始`,
+        `一张适合${inputs.season}的唱片`,
+        `潮湿、灯光和${record.composerZh || record.composer}`,
+        `今晚不需要太用力，只听这一张`,
+        `把疲惫放进唱片针声里`,
+        `周末夜的一点旧唱片感`,
+        `睡前留给自己的低声推荐`
+      ];
+      return cues[index] || cues[0];
+    }
+
+    function makeImageMood(record, index, inputs) {
+      const weather = inputs.weather[0] || asArray(record.weather)[0] || "夜晚";
+      const moods = asArray(record.moods).slice(0, 2).join("、") || "安静";
+      return `${inputs.city || "上海"} ${weather}夜，唱片封面、台灯、窗玻璃，画面${moods}，低饱和，留白充足。`;
+    }
+
+    function generateDraft(recordId) {
+      const record = state.pool.find((item) => item.id === recordId);
+      if (!record) return;
+      const inputs = getInputs();
+      const draft = makeDraft(record, inputs);
+      state.drafts[record.id] = draft;
+      saveState();
+      renderPool();
+      setStatus("单张推荐文案已生成。");
+    }
+
+    function makeDraft(record, inputs) {
+      const name = `${record.composerZh || record.composer}《${record.workZh || record.album || record.work}》`;
+      const city = inputs.city || "上海";
+      const weather = inputs.weather.length ? inputs.weather.join("、") : joinPlain(record.weather) || "夜晚";
+      const moods = joinPlain(record.moods) || "安静";
+      const cats = joinPlain(record.category) || "唱片";
+      const version = versionLine(record);
+      const short = record.shortLine || "把今晚留给一张唱片。";
+
+      const titles = [
+        `${city}${inputs.season}夜里，我会想起${record.composerZh || record.composer}`,
+        `今晚听：${name}`,
+        `有些唱片适合在${weather}的时候打开`,
+        `不是治愈，是把夜色听清楚一点`,
+        `${short}`
+      ];
+
+      const text = [
+        `今晚推荐 ${name}。`,
+        version ? `这个版本是 ${version}。` : "",
+        `它适合${city}${inputs.season}的晚上，尤其是${weather}的时候。声音不急着解释什么，只是把窗外的灯、潮气和人的一点疲惫慢慢放到同一个平面上。`,
+        record.reason || "",
+        `我喜欢它的地方，不在于它多么宏大，而是它有一种克制的靠近：像下班后走进楼道，声控灯亮了一下，又暗下去。你知道城市还在运转，但自己终于可以慢一点。`,
+        `如果这一周的关键词是${moods}，这张会是一个合适的入口。别急着听懂，先让它在房间里待一会儿。`
+      ].filter(Boolean).join("");
+
+      const hashtags = makeHashtags(record, inputs);
+      const prompt = `配图提示词：${city}${weather}夜晚，旧唱片与封套放在深色编辑台上，一盏暖色台灯，窗外有街灯反光，画面${moods}，低饱和，真实摄影感，不要人物，不要夸张滤镜。`;
+      const layout = `封面排版建议：上方留出唱片名与作曲家，中部放封面或唱片局部，底部用小字放一句“${short}”。字体尽量细，颜色用米白、灰绿或旧金色，避免大面积花字。`;
+
+      return [
+        "小红书标题 5 个",
+        ...titles.map((title, index) => `${index + 1}. ${title}`),
+        "",
+        "300字推荐语初稿",
+        text,
+        "",
+        "一句图上文案",
+        short,
+        "",
+        "hashtags",
+        hashtags,
+        "",
+        prompt,
+        "",
+        layout,
+        "",
+        `资料核对提醒：发布前请再次核对作品名、版本与唱片信息。类型：${cats}。`
+      ].join("\n");
+    }
+
+    function makeHashtags(record, inputs) {
+      const base = ["今夜听什么", "昨夜听什么", "唱片推荐", "古典音乐", "小红书音乐"];
+      const dynamic = [
+        inputs.city,
+        inputs.season,
+        ...asArray(record.category).slice(0, 2),
+        ...asArray(record.moods).slice(0, 3)
+      ].filter(Boolean);
+      return [...new Set([...base, ...dynamic])].map((tag) => `#${tag}`).join(" ");
+    }
+
+    function joinPlain(values) {
+      return asArray(values).join("、");
+    }
+
+    function poolText() {
+      if (!state.pool.length) return "尚未生成本周唱片池。";
+      return state.pool.map((record, index) => [
+        `${index + 1}. ${plainRecordName(record)}｜${Math.round(record.matchScore)}分${record.weakMatch ? "｜弱匹配" : ""}`,
+        `版本：${versionLine(record) || "未记录"}`,
+        `类型：${joinPlain(record.category) || "无"}`,
+        `情绪：${joinPlain(record.moods) || "无"}`,
+        `季节：${joinPlain(record.seasons) || "无"}｜天气：${joinPlain(record.weather) || "无"}`,
+        `理由：${record.reason || "无"}`,
+        `图上文案：${record.shortLine || "无"}`,
+        `小红书传播潜力：${record.xiaohongshuPotential || 0}/5｜昨夜听什么适配度：${record.zuoyeFit || 0}/5`,
+        `是否已推荐：${record.used ? "是" : "否"}｜推荐日期：${record.usedDate || "未记录"}`
+      ].join("\n")).join("\n\n");
+    }
+
+    function scheduleText() {
+      if (!state.schedule.length) return "尚未生成七天排期。";
+      return state.schedule.map((item) => [
+        `${item.day}：${plainRecordName(item.record)}`,
+        `版本：${versionLine(item.record) || "未记录"}`,
+        `推荐理由：${item.dailyReason}`,
+        `小红书标题方向：${item.titleDirection}`,
+        `图片气质：${item.imageMood}`
+      ].join("\n")).join("\n\n");
+    }
+
+    function markdownText() {
+      return [
+        "# 今夜听什么·七天推荐排期",
+        "",
+        ...state.schedule.map((item) => [
+          `## ${item.day}｜${plainRecordName(item.record)}`,
+          "",
+          `- 推荐版本：${versionLine(item.record) || "未记录"}`,
+          `- 推荐理由：${item.dailyReason}`,
+          `- 小红书标题方向：${item.titleDirection}`,
+          `- 图片气质：${item.imageMood}`,
+          `- 匹配分数：${Math.round(item.record.matchScore)}`
+        ].join("\n"))
+      ].join("\n\n");
+    }
+
+    function csvText() {
+      const rows = [["星期", "作曲家/艺术家", "作品/专辑", "推荐版本", "推荐理由", "标题方向", "图片气质", "匹配分数"]];
+      state.schedule.forEach((item) => {
+        rows.push([
+          item.day,
+          item.record.composerZh || item.record.composer || "",
+          item.record.workZh || item.record.album || item.record.work || "",
+          versionLine(item.record),
+          item.dailyReason,
+          item.titleDirection,
+          item.imageMood,
+          Math.round(item.record.matchScore)
+        ]);
+      });
+      return rows.map((row) => row.map(csvCell).join(",")).join("\n");
+    }
+
+    function csvCell(value) {
+      return `"${String(value ?? "").replace(/"/g, '""')}"`;
+    }
+
+    function allText() {
+      const drafts = Object.values(state.drafts).length
+        ? Object.values(state.drafts).join("\n\n---\n\n")
+        : "尚未生成单张文案。";
+      return [
+        "【本周唱片池】",
+        poolText(),
+        "",
+        "【七天推荐排期】",
+        scheduleText(),
+        "",
+        "【单张文案】",
+        drafts
+      ].join("\n");
+    }
+
+    function plainRecordName(record) {
+      const composer = record.composerZh || record.composer || "未知作曲家/艺术家";
+      const work = record.workZh || record.album || record.work || "未命名作品";
+      return `${composer}《${work}》`;
+    }
+
+    async function copyText(text, label) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          fallbackCopy(text);
+        }
+        setStatus(`${label}已复制。`);
+      } catch (error) {
+        fallbackCopy(text);
+        setStatus(`${label}已复制。`);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+    }
+
+    function downloadText(filename, text, type) {
+      const blob = new Blob([text], { type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setStatus(`${filename} 已导出。`);
+    }
+
+    function setStatus(message, isError = false) {
+      const status = $("#status");
+      status.textContent = message;
+      status.style.color = isError ? "var(--danger)" : "var(--ok)";
+    }
+
+    function bindEvents() {
+      $("#generateBtn").addEventListener("click", generatePool);
+      $("#copyPoolBtn").addEventListener("click", () => copyText(poolText(), "本周唱片池"));
+      $("#copyScheduleBtn").addEventListener("click", () => copyText(scheduleText(), "七天排期"));
+      $("#copyAllBtn").addEventListener("click", () => copyText(allText(), "全部结果"));
+      $("#exportMarkdownBtn").addEventListener("click", () => downloadText("jinye-weekly-schedule.md", markdownText(), "text/markdown;charset=utf-8"));
+      $("#exportCsvBtn").addEventListener("click", () => downloadText("jinye-weekly-schedule.csv", csvText(), "text/csv;charset=utf-8"));
+
+      document.addEventListener("click", (event) => {
+        const draftButton = event.target.closest("[data-draft-id]");
+        const copyDraftButton = event.target.closest("[data-copy-draft]");
+        if (draftButton) generateDraft(draftButton.dataset.draftId);
+        if (copyDraftButton) copyText(state.drafts[copyDraftButton.dataset.copyDraft] || "", "单张文案");
+      });
+
+      document.querySelectorAll("input, select").forEach((field) => {
+        field.addEventListener("change", saveState);
+      });
+      ["city", "customFestival", "customMood"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", saveState);
+      });
+    }
+
+    createChips("weatherGroup", "weather", OPTIONS.weather);
+    createChips("festivalGroup", "festivals", OPTIONS.festivals);
+    createChips("moodGroup", "moods", OPTIONS.moods);
+    createChips("preferenceGroup", "preferences", OPTIONS.preferences);
+    bindEvents();
+    loadState();
+  </script>
+</body>
+</html>
